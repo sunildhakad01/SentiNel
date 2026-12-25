@@ -298,6 +298,7 @@ class SimulationSession:
         a = self.adaptive
         out = {
             "config": asdict(self.cfg),
+            "warmup": WARMUP,
             "injections": self.injections,
             "status": "finished" if self.finished else "ready",
             "processed": self.cursor - WARMUP,

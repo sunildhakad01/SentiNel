@@ -338,7 +338,8 @@ class DriftMonitor:
         ref, cur = np.stack(self._ref_x), np.stack(self._cur_x)
         rows = []
         for i, name in enumerate((*FEATURE_NAMES, "prediction_score")):
-            if name == "history_log":  # grows by construction, so it would always "drift"
+            # History grows by construction and weekends come and go: both would always "drift".
+            if name in ("history_log", "is_weekend"):
                 continue
             a, b = ref[:, i], cur[:, i]
             lo, hi = np.quantile(np.r_[a, b], [0.005, 0.995])

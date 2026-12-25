@@ -33,8 +33,13 @@ def roc_auc(y, p) -> float:
 
 def pr_curve(y, p, points: int = 100) -> dict[str, list[float]]:
     tp, fp, thr = _curve(np.asarray(y), np.asarray(p, float))
-    idx = np.unique(np.linspace(0, len(tp) - 1, points).astype(int))
     recall, precision = tp / max(tp[-1], 1), tp / (tp + fp)
+    # Even steps in recall. Even steps in rank would skip the few top scores that matter most.
+    idx = (
+        np.unique(np.searchsorted(recall, np.linspace(recall[tp > 0][0], 1, points)).clip(0, len(tp) - 1))
+        if tp[-1]
+        else np.array([len(tp) - 1])
+    )
     return {
         "recall": np.round(recall[idx], 4).tolist(),
         "precision": np.round(precision[idx], 4).tolist(),

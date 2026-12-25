@@ -221,7 +221,7 @@ def _patterned(
 ):
     """Emit bursts of transactions, one parameter vector per burst."""
     size = 1 + rng.poisson(np.maximum(params[:, 5] - 1.0, 0.0))
-    rep = np.repeat(np.arange(len(pos)), size)
+    rep = np.repeat(np.arange(len(pos)), size.astype(np.intp))  # intp: 32-bit in browsers
     n = len(rep)
     p = params[rep]
     cust = rng.choice(cfg.n_customers, len(pos), p=pop.activity)[rep]
