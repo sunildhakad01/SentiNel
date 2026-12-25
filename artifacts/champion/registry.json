@@ -1,0 +1,56 @@
+{
+  "models": {
+    "xgb-synthetic-v1": {
+      "version": "xgb-synthetic-v1",
+      "kind": "xgboost",
+      "state": "champion",
+      "artifact_uri": "xgb-synthetic-v1.json",
+      "checksum": "9808cf6d22e166618d12c17847dc00c459c45a17940015c599ed0ddd71d2056c",
+      "trained_at": "2026-12-25T10:55:38+00:00",
+      "dataset_version": "synthetic-v1/seed7/n60000",
+      "feature_version": "fv1",
+      "hyperparameters": {
+        "max_depth": 4,
+        "eta": 0.03399748472175605,
+        "subsample": 0.8,
+        "colsample_bytree": 0.6066926767899578,
+        "min_child_weight": 1.9415366779778738,
+        "lambda": 7.627434164561625,
+        "num_rounds": 180
+      },
+      "metrics": {
+        "pr_auc": 0.7033,
+        "roc_auc": 0.988,
+        "recall_at_1pct_fpr": 0.8636,
+        "precision_at_2pct_capacity": 0.7083,
+        "brier": 0.0077,
+        "ece": 0.0024,
+        "precision": 0.4186,
+        "recall": 0.9227,
+        "f1": 0.5759,
+        "mcc": 0.6123,
+        "balanced_accuracy": 0.9494,
+        "total_cost": 3783.4
+      },
+      "criteria": {
+        "min_holdout_frauds": 12,
+        "min_pr_auc_gain": 0.02,
+        "max_cost_ratio": 1.05
+      },
+      "history": [
+        {
+          "at": "2026-12-25T10:55:39.718564+00:00",
+          "from": "candidate",
+          "to": "challenger",
+          "reason": "submitted for evaluation"
+        },
+        {
+          "at": "2026-12-25T10:55:39.718985+00:00",
+          "from": "challenger",
+          "to": "champion",
+          "reason": "first champion: there is no incumbent"
+        }
+      ]
+    }
+  }
+}
