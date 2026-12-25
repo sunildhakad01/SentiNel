@@ -1,3 +1,4 @@
+# Optional. Deploys only if the RENDER_DEPLOY_HOOK_URL secret is set. See docs/deployment_guide.md.
 name: Deploy backend
 on:
   push:

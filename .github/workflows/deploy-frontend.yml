@@ -1,3 +1,4 @@
+# Needs Settings > Pages > Source: GitHub Actions. See docs/deployment_guide.md.
 name: Deploy frontend
 on:
   push:
