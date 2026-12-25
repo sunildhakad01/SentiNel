@@ -28,8 +28,11 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: mypy
       - name: Migrations match the models and can be reversed
-        env: { SENTINEL_DATABASE_URL: "${{ env.PG_URL }}" }
-        run: alembic upgrade head && alembic check && alembic downgrade base && alembic upgrade head
+        run: |
+          for url in "$PG_URL" sqlite:////tmp/migrate.db; do
+            export SENTINEL_DATABASE_URL="$url"
+            alembic upgrade head && alembic check && alembic downgrade base && alembic upgrade head
+          done
       - name: Unit, model and API tests (SQLite)
         run: pytest --cov=sentinel --cov=backend --cov-report=term
       - name: API tests (PostgreSQL)
@@ -81,3 +84,5 @@ jobs:
           sleep 15
           docker stats --no-stream api
           test "$(docker inspect -f '{{.State.Running}} {{.State.OOMKilled}}' api)" = "true false"
+      - if: failure()
+        run: docker logs api 2>&1 | tail -60

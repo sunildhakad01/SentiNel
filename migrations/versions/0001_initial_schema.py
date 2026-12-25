@@ -62,7 +62,7 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('version', name=op.f('pk_model_versions'))
     )
     op.create_index(op.f('ix_model_versions_state'), 'model_versions', ['state'], unique=False)
-    op.create_index('uq_model_versions_single_champion', 'model_versions', ['state'], unique=True, postgresql_where="state = 'champion'", sqlite_where="state = 'champion'")
+    op.create_index('uq_model_versions_single_champion', 'model_versions', ['state'], unique=True, postgresql_where=sa.text("state = 'champion'"), sqlite_where=sa.text("state = 'champion'"))
     op.create_table('retraining_jobs',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('trigger', sa.String(length=20), nullable=False),
@@ -293,7 +293,7 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_retraining_jobs_status'), table_name='retraining_jobs')
     op.drop_index(op.f('ix_retraining_jobs_created_at'), table_name='retraining_jobs')
     op.drop_table('retraining_jobs')
-    op.drop_index('uq_model_versions_single_champion', table_name='model_versions', postgresql_where="state = 'champion'", sqlite_where="state = 'champion'")
+    op.drop_index('uq_model_versions_single_champion', table_name='model_versions', postgresql_where=sa.text("state = 'champion'"), sqlite_where=sa.text("state = 'champion'"))
     op.drop_index(op.f('ix_model_versions_state'), table_name='model_versions')
     op.drop_table('model_versions')
     op.drop_index(op.f('ix_model_checkpoints_created_at'), table_name='model_checkpoints')
