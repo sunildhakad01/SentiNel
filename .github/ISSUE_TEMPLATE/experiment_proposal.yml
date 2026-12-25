@@ -1,0 +1,12 @@
+name: Experiment proposal
+description: Suggest a drift scenario, model or evaluation
+labels: [research]
+body:
+  - type: textarea
+    attributes: { label: Question, description: What should the experiment answer }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Method, description: "Scenario, models, metrics and what result would change your mind" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: References }

@@ -1,0 +1,83 @@
+name: CI
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths-ignore: ["docs/**", "**.md", "reports/figures/**"]
+  pull_request:
+  workflow_call:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+env: { OMP_NUM_THREADS: "1", PIP_DISABLE_PIP_VERSION_CHECK: "1" }
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: ci-only, POSTGRES_DB: sentinel_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready" --health-interval 3s --health-retries 20
+    env: { PG_URL: "postgresql://postgres:ci-only@localhost:5432/sentinel_test" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: pyproject.toml }
+      - run: pip install -e ".[backend,research,dev]"
+      - run: ruff check . && ruff format --check .
+      - run: mypy
+      - name: Migrations match the models and can be reversed
+        env: { SENTINEL_DATABASE_URL: "${{ env.PG_URL }}" }
+        run: alembic upgrade head && alembic check && alembic downgrade base && alembic upgrade head
+      - name: Unit, model and API tests (SQLite)
+        run: pytest --cov=sentinel --cov=backend --cov-report=term
+      - name: API tests (PostgreSQL)
+        env: { SENTINEL_TEST_DATABASE_URL: "${{ env.PG_URL }}" }
+        run: pytest tests/test_api.py
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: pip install -r backend/requirements.txt
+      - run: python scripts/build_frontend_assets.py
+      - run: npm ci
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+        env: { VITE_API_URL: "http://localhost:8000" }
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: End-to-end tests with the browser engine and the API
+        working-directory: frontend
+        run: npm run e2e
+        env: { PYTHON: python }
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: playwright, path: frontend/test-results, retention-days: 7 }
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with: { context: ., file: backend/Dockerfile, load: true, tags: "sentinel-api:ci", cache-from: type=gha, cache-to: "type=gha,mode=max" }
+      - name: Starts within 512 MB and becomes ready
+        run: |
+          docker run -d --name api --memory 512m -p 8000:8000 -e SENTINEL_DATABASE_URL=sqlite:////tmp/ci.db sentinel-api:ci
+          for i in $(seq 40); do curl -sf localhost:8000/ready && break; sleep 1; done
+          curl -sf localhost:8000/ready
+          curl -sf -X POST localhost:8000/api/v1/simulation/start -H 'content-type: application/json' -d '{"n_transactions":5000,"speed":2000}' > /dev/null
+          sleep 15
+          docker stats --no-stream api
+          test "$(docker inspect -f '{{.State.Running}} {{.State.OOMKilled}}' api)" = "true false"

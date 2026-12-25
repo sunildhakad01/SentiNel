@@ -1,0 +1,64 @@
+name: Retrain champion
+run-name: "Retrain (${{ inputs.trigger }})"
+on:
+  workflow_dispatch:
+    inputs:
+      trigger: { description: "What asked for this run", type: choice, options: [manual, drift, schedule], default: manual }
+      reason: { description: "Why", required: true, type: string }
+permissions: { contents: read }
+concurrency: { group: retrain, cancel-in-progress: false }
+env: { OMP_NUM_THREADS: "2" }
+
+jobs:
+  challenge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs: { accepted: "${{ steps.decide.outputs.accepted }}", version: "${{ steps.decide.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate the request
+        env: { REASON: "${{ inputs.reason }}" }
+        run: |
+          test ${#REASON} -ge 5 && test ${#REASON} -le 300 || { echo "::error::Give a reason of 5 to 300 characters."; exit 1; }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: pyproject.toml }
+      - run: pip install -e ".[research]"
+      - name: Train a challenger and compare it with the champion
+        env: { MLFLOW_TRACKING_URI: "file:./mlruns", MLFLOW_ALLOW_FILE_STORE: "true", SEED: "${{ github.run_number }}" }
+        run: python scripts/train_champion.py --seed $((1000 + SEED)) --version "xgb-synthetic-r$SEED"
+      - id: decide
+        env: { REASON: "${{ inputs.reason }}", TRIGGER: "${{ inputs.trigger }}" }
+        run: |
+          python - <<'PY'
+          import json, os
+          r = json.load(open("reports/training.json")); p = r["promotion"]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              print(f"accepted={str(p['accepted']).lower()}\nversion={r['version']}", file=f)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              print(f"## {'Accepted' if p['accepted'] else 'Rejected'}: {r['version']}\n", file=f)
+              print(f"Trigger: {os.environ['TRIGGER']}\n\n    " + os.environ["REASON"].replace("\n", " ") + "\n", file=f)
+              print("\n".join(f"- {x}" for x in p["reasons"]), file=f)
+              print("\n| metric | value |\n|---|---|", *[f"| {k} | {v} |" for k, v in p["metrics"].items()], sep="\n", file=f)
+          PY
+      - uses: actions/upload-artifact@v7
+        with: { name: challenger, path: "artifacts/champion\nreports/training.json\nmlruns", retention-days: 30 }
+
+  publish:
+    # Only approved models get this far, and a person still merges the branch.
+    needs: challenge
+    if: needs.challenge.outputs.accepted == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: challenger, path: incoming }
+      - env: { VERSION: "${{ needs.challenge.outputs.version }}" }
+        run: |
+          cp incoming/artifacts/champion/* artifacts/champion/ && cp incoming/reports/training.json reports/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "model/$VERSION" && git add artifacts reports/training.json
+          git commit -m "model: propose $VERSION" && git push origin "model/$VERSION"
+          echo "Branch model/$VERSION is ready for review." >> "$GITHUB_STEP_SUMMARY"

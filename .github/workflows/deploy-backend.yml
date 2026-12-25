@@ -1,0 +1,31 @@
+name: Deploy backend
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "sentinel/**", "migrations/**", "artifacts/champion/**", "render.yaml", ".github/workflows/deploy-backend.yml"]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: deploy-backend, cancel-in-progress: false }
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Ask Render to deploy this commit
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          API_URL: ${{ vars.SENTINEL_API_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::RENDER_DEPLOY_HOOK_URL is not set, so nothing was deployed. See docs/deployment_guide.md."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK&ref=$GITHUB_SHA" > /dev/null
+          [ -z "$API_URL" ] && exit 0
+          sleep 240
+          for i in $(seq 20); do curl -fsS --max-time 60 "$API_URL/ready" && exit 0; sleep 20; done
+          echo "::error::The service did not become ready."; exit 1

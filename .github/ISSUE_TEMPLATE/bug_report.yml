@@ -1,0 +1,15 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: What happened, description: What did you do, what did you expect, and what happened instead }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Where, description: "Dashboard page, API endpoint or command. For simulations include scenario and seed." }
+  - type: textarea
+    attributes: { label: Environment, description: Browser or operating system, and commit }
+  - type: checkboxes
+    attributes:
+      label: Before you submit
+      options: [{ label: This report contains no real payment data or credentials, required: true }]
