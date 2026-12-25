@@ -1,0 +1,86 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/manrope';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #f6f8fa;
+  --surface: #ffffff;
+  --raised: #eef2f6;
+  --line: #d9e0e8;
+  --line-strong: #b6c2cf;
+  --ink: #0b1220;
+  --muted: #526074;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: #0d948817;
+  --signal: #0e7490;
+  --critical: #c81e1e;
+  --warning: #a15c07;
+  --positive: #15803d;
+  --s1: #0d9488;
+  --s2: #6d5bd0;
+  --s3: #d9571e;
+  --s4: #2a78d6;
+  --s5: #d6407f;
+}
+.dark {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --surface: #111827;
+  --raised: #1a2436;
+  --line: #22304a;
+  --line-strong: #3a4a66;
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #14b8a6;
+  --accent-ink: #04201d;
+  --accent-soft: #14b8a61c;
+  --signal: #22d3ee;
+  --critical: #f87171;
+  --warning: #f59e0b;
+  --positive: #22c55e;
+  --s1: #12a594;
+  --s2: #9085e9;
+  --s3: #d95926;
+  --s4: #3987e5;
+  --s5: #d55181;
+}
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-signal: var(--signal);
+  --color-critical: var(--critical);
+  --color-warning: var(--warning);
+  --color-positive: var(--positive);
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-s3: var(--s3);
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Manrope Variable', 'Inter Variable', system-ui, sans-serif;
+}
+@layer base {
+  * { border-color: var(--line); }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.018em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, a, input, select, summary, [tabindex] { outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--signal); }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  table { font-variant-numeric: tabular-nums; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

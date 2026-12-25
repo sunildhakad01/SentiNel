@@ -19,3 +19,6 @@ frontend/test-results/
 build/
 dist/
 .DS_Store
+frontend/public/data/
+frontend/playwright-report/
+.dist-local/
