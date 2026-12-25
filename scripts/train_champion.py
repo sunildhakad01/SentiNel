@@ -179,6 +179,7 @@ def log_mlflow(report: dict, params: dict) -> None:
     """Track the run when MLflow is installed and configured (CI and local research)."""
     if not os.environ.get("MLFLOW_TRACKING_URI"):
         return
+    os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
     import mlflow
 
     mlflow.set_experiment("sentinel-champion")
