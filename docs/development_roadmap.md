@@ -14,7 +14,7 @@
 | 8 | Dashboard with in-browser engine | Done |
 | 9 | CI, security scans, deployment workflows | Done |
 | 10 | Documentation and technical report | Done |
-| 11 | Public website | Needs repository settings, see [deployment guide](deployment_guide.md) |
+| 11 | Public website | Done: https://sunildhakad01.github.io/SentiNel/ |
 | 12 | Public API and database | Needs the owner's Render and database accounts |
 
 ## Next

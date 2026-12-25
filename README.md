@@ -18,7 +18,7 @@ A self-adaptive financial fraud intelligence platform with online machine learni
 
 *Recorded from the running application at twice its normal speed: fraud tactics change, both models degrade, SentiNel confirms the drift, tests new models and wins back part of the lost quality. The frozen model does not. ([MP4](docs/media/demo.mp4))*
 
-> **Status:** the live demo address works once GitHub Pages is switched on for this repository ([one setting](docs/deployment_guide.md#1-website)). The hosted API is optional and not deployed yet.
+> **Status:** the demo is live and needs no server. The hosted API is optional and not deployed yet ([guide](docs/deployment_guide.md#2-api-and-database)).
 
 > SentiNel is a research and portfolio prototype, not a certified banking transaction processor. Drift results use simulated payments, and all amounts are simulated estimates.
 
