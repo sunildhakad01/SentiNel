@@ -1,0 +1,53 @@
+[project]
+name = "sentinel"
+version = "0.1.0"
+description = "SentiNel: self-adaptive financial fraud intelligence system"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+# The core stays this small so that it fits a 512 MB server and runs in the browser.
+dependencies = ["numpy>=2.2,<3", "scipy>=1.15,<2", "river==0.27.0", "xgboost-cpu==2.1.4"]
+
+[project.optional-dependencies]
+backend = [
+  "fastapi==0.168.4", "uvicorn==0.58.0", "sqlalchemy==2.1.10", "psycopg[binary]==3.3.11",
+  "alembic==1.20.1", "pydantic-settings==2.16.4", "httpx==0.29.0",
+]
+research = [
+  "scikit-learn==1.10.0", "pandas==3.1.2", "matplotlib==3.11.2", "optuna==5.1.0",
+  "evidently==0.7.23", "shap==0.54.1", "mlflow-skinny==3.19.0", "nbformat", "nbclient",
+  "ipykernel", "markdown",
+]
+dev = ["pytest==9.2.0", "pytest-cov==7.1.0", "ruff==0.17.8", "mypy==2.5.0"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["sentinel*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["notebooks", "migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "C4", "RUF"]
+ignore = ["E501", "S311", "RUF005", "RUF002", "RUF003", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"experiments/*" = ["E402"]
+"scripts/*" = ["E402"]
+
+[tool.mypy]
+packages = ["sentinel", "backend"]
+ignore_missing_imports = true
+check_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
