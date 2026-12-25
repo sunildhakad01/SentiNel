@@ -1,0 +1,31 @@
+# Local stack: docker compose up --build  ->  UI on http://localhost:8080, API on http://localhost:8000/docs
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: sentinel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+      POSTGRES_DB: sentinel
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    environment:
+      SENTINEL_DATABASE_URL: postgresql://sentinel:${POSTGRES_PASSWORD:-local-development-only}@db:5432/sentinel
+      SENTINEL_CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+      SENTINEL_ADMIN_API_KEY: ${SENTINEL_ADMIN_API_KEY:-}
+    ports: ["127.0.0.1:8000:8000"]
+    mem_limit: 512m
+    depends_on: { db: { condition: service_healthy } }
+
+  web:
+    image: nginx:1.29-alpine
+    volumes: ["./frontend/dist:/usr/share/nginx/html:ro"]
+    ports: ["127.0.0.1:8080:80"]
+
+volumes:
+  db:

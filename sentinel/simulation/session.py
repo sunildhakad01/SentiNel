@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import time
 from collections import deque
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -32,7 +32,13 @@ from sentinel.inference.strategies import (
 from sentinel.models.batch.xgb import BatchModel
 from sentinel.retraining.champion import RetrainConfig
 from sentinel.risk.decision import DECISIONS, REVIEW, CostModel, risk_score
-from sentinel.simulation.generator import StreamConfig, generate_stream
+from sentinel.simulation.generator import (
+    CATEGORIES,
+    GroundTruth,
+    StreamConfig,
+    TransactionStream,
+    generate_stream,
+)
 
 MAX_TRANSACTIONS = 30_000
 WARMUP = 4_000
@@ -93,7 +99,8 @@ class SimulationSession:
         self.recent: deque[int] = deque(maxlen=_RECENT)
         self.latency_us: deque[float] = deque(maxlen=200)
         self.counts = {"labels": 0, "corrected": 0, "duplicates": 0, "reviews": 0}
-        self.created = time.time()
+        self.scenario = cfg.scenario
+        self.injections: list[dict[str, Any]] = []
         self._warm_up()
 
     def _build(self, champion: BatchModel) -> Strategy:
@@ -180,6 +187,40 @@ class SimulationSession:
                 self.p[1, idx], now, self.cursor, self.raw[idx],
             ))  # fmt: skip
 
+    def inject_drift(self, scenario: str, intensity: float = 0.8) -> int:
+        """Replace the unseen remainder of the stream with one that drifts from now on.
+
+        The population is drawn first from the same seed, so customers and merchants stay the
+        same people. Everything that has already been scored is left untouched.
+        """
+        remaining = self.total - self.cursor
+        if remaining < 1_000:
+            raise ValueError("fewer than 1,000 transactions remain; start a new simulation")
+        now = self.stream.columns["timestamp"][self.cursor - 1]
+        base = self.stream_config
+        cfg = replace(
+            base, scenario=scenario, intensity=intensity, onset=self.cursor / base.n_transactions,
+            width=0.5 * remaining / base.n_transactions, period=0.35 * remaining / base.n_transactions,
+        )  # fmt: skip
+        fresh = generate_stream(cfg)
+        k = int(np.searchsorted(fresh.columns["timestamp"], now, side="right"))
+        take = min(remaining, len(fresh) - k)
+        old, i = self.stream, self.cursor
+        columns = {
+            c: np.concatenate([old.columns[c][:i], fresh.columns[c][k : k + take]]) for c in old.columns
+        }
+        truth = GroundTruth(scenario, [*(t for t in old.truth.onset_times if t < now)])
+        truth.onset_indices = [j for j in old.truth.onset_indices if j < i]
+        if scenario != "none" and intensity > 0:
+            later = [j - k + i for j in fresh.truth.onset_indices[1:] if j - k < take]
+            truth.onset_indices += [i, *later]
+            truth.onset_times += [float(now), *fresh.truth.onset_times[1 : 1 + len(later)]]
+        labels = np.concatenate([old.labels[:i], fresh.labels[k : k + take]])
+        self.stream = TransactionStream(cfg, columns, labels, truth)
+        self.scenario = scenario
+        self.injections.append({"n": i - WARMUP, "scenario": scenario, "intensity": intensity})
+        return i - WARMUP
+
     # -- reporting -------------------------------------------------------------------------
     def _labelled(self, last: int | None = None) -> np.ndarray:
         idx = WARMUP + np.flatnonzero(self.label[WARMUP : self.cursor] >= 0)
@@ -257,6 +298,7 @@ class SimulationSession:
         a = self.adaptive
         out = {
             "config": asdict(self.cfg),
+            "injections": self.injections,
             "status": "finished" if self.finished else "ready",
             "processed": self.cursor - WARMUP,
             "total": self.total - WARMUP,
@@ -297,8 +339,6 @@ class SimulationSession:
 
     def _categories(self, idx: np.ndarray) -> list[dict[str, Any]]:
         """Confirmed fraud by merchant category, for the first and second half of the labels."""
-        from sentinel.simulation.generator import CATEGORIES
-
         frauds = idx[self.label[idx] == 1]
         half = len(idx) // 2
         split = idx[half] if len(idx) else 0
@@ -323,13 +363,13 @@ class SimulationSession:
         onsets = [i - WARMUP for i in self.stream.truth.onset_indices]
         monitor = getattr(self.adaptive, "monitor", None)
         kinds: tuple[str, ...] = ("suspected_concept_drift", "performance_degradation")
-        if self.cfg.scenario == "prior":
+        if self.scenario == "prior":
             kinds = ("prior_probability_drift",)
-        elif self.cfg.scenario == "covariate":
+        elif self.scenario == "covariate":
             kinds = ("covariate_drift",)
         alarms = [e.sample - WARMUP for e in monitor.events if e.kind in kinds] if monitor else []
         return {
-            "scenario": self.cfg.scenario,
+            "scenario": self.scenario,
             "is_concept_drift": self.stream.truth.is_concept_drift,
             "onsets": onsets,
             "expected_event_kinds": kinds,

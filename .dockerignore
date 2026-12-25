@@ -1,0 +1,9 @@
+*
+!backend
+!sentinel
+!migrations
+!alembic.ini
+!artifacts/champion
+**/__pycache__
+**/*.pyc
+.env*

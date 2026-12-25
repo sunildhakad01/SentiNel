@@ -1,0 +1,19 @@
+# Render blueprint. Every resource uses the free plan; no paid service is declared.
+# Setup: docs/deployment_guide.md
+services:
+  - type: web
+    name: sentinel-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: off  # deployed by .github/workflows/deploy-backend.yml after tests pass
+    envVars:
+      - { key: SENTINEL_ENVIRONMENT, value: production }
+      - { key: SENTINEL_TRUST_PROXY, value: "true" }
+      - { key: SENTINEL_DATABASE_URL, sync: false }  # Supabase or Neon connection string
+      - { key: SENTINEL_ADMIN_API_KEY, generateValue: true }
+      - { key: SENTINEL_CORS_ORIGINS, value: https://sunildhakad01.github.io }
+      - { key: SENTINEL_GITHUB_REPOSITORY, value: sunildhakad01/SentiNel }
+      - { key: SENTINEL_GITHUB_TOKEN, sync: false }  # optional: enables POST /models/retrain
